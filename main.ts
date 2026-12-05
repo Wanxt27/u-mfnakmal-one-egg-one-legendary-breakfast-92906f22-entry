@@ -305,19 +305,19 @@ for (let g = 0; g < 9; g++) {
 // Linen napkin peeking from under the plate, top-left.
 fillPoly(
   [
-    [150, 330],
-    [420, 300],
-    [470, 560],
-    [210, 640],
+    [104, 296],
+    [436, 262],
+    [492, 556],
+    [176, 636],
   ],
   rgb(139, 154, 122, 255),
 );
 fillPoly(
   [
-    [170, 352],
-    [405, 326],
-    [445, 545],
-    [225, 618],
+    [128, 322],
+    [414, 292],
+    [462, 540],
+    [196, 610],
   ],
   rgb(158, 172, 140, 255),
 );
@@ -340,9 +340,12 @@ const ROLL_CX = 512;
 const ROLL_CY = 512;
 const ROLL_ANG = -0.21; // radians
 rotRoundRect(ROLL_CX, ROLL_CY, 560, 168, ROLL_ANG, 80, (u, v) => {
-  // Golden gradient across the roll's width, browned at the far edge.
+  // Golden gradient across the roll's width: bright on top, deep and
+  // browned along the bottom edge, like a cylinder catching warm light.
   const t = clamp01((v + 84) / 168);
   let c = mix3(GOLD_LIGHT, GOLD_DEEP, t * 0.85);
+  if (v > 55) c = mix3(c, GOLD_BROWN, clamp01((v - 55) / 29) * 0.45);
+  if (v < -55) c = mix3(c, rgb(255, 226, 140), clamp01((-v - 55) / 29) * 0.5);
   // Toasted stripes along the roll.
   const stripe = Math.sin((u + 280) * 0.055);
   if (stripe > 0.86) c = mix3(c, GOLD_BROWN, 0.55);
@@ -366,11 +369,13 @@ rotRoundRect(ROLL_CX, ROLL_CY, 560, 168, ROLL_ANG, 80, (u, v) => {
 }
 // Spiral ends of the roll: concentric rings showing the rolled layers.
 function rollEnd(cx: number, cy: number): void {
+  // Cut face of the roll: the spiral of rolled egg, flush with the roll
+  // body (no heavy outer ring, so it reads as one cylinder, not a coin).
   fillCircle(cx, cy, 82, (x, y, d) => {
     const t = clamp01(d / 82);
     return mix3(GOLD_LIGHT, GOLD_DEEP, t);
   });
-  ring(cx, cy, 62, 82, GOLD_BROWN);
+  ring(cx, cy, 76, 82, rgb(207, 127, 22, 140));
   fillCircle(cx, cy, 62, (x, y, d) => mix3(CREAM_SWIRL, GOLD_MID, clamp01(d / 62)));
   ring(cx, cy, 40, 62, GOLD_DEEP);
   fillCircle(cx, cy, 40, (x, y, d) => mix3(GOLD_LIGHT, GOLD_MID, clamp01(d / 40)));
@@ -472,20 +477,28 @@ for (const [x, y, a] of flakes) {
   );
 }
 
-// ---- Tomato wedges at the plate's right edge.
-function tomatoWedge(cx: number, cy: number, ang: number, s: number): void {
-  const c = Math.cos(ang);
-  const sn = Math.sin(ang);
-  const rot = (x: number, y: number): [number, number] => [
-    cx + x * c - y * sn,
-    cy + x * sn + y * c,
-  ];
-  fillPoly([rot(-s, -s * 0.4), rot(s, -s * 0.5), rot(0, s * 0.9)], TOMATO);
-  fillPoly([rot(-s * 0.55, -s * 0.15), rot(s * 0.55, -s * 0.2), rot(0, s * 0.55)], TOMATO_LIGHT);
-  fillCircle(cx, cy + s * 0.1, 4, () => rgb(250, 220, 200, 255));
+// ---- Tomato wedges at the plate's right edge: pie-slice wedges with a
+// curved outer edge, red flesh and a paler juicy centre.
+function tomatoWedge(cx: number, cy: number, a0: number, a1: number, s: number): void {
+  const pts: Array<[number, number]> = [[cx, cy]];
+  const steps = 12;
+  for (let i = 0; i <= steps; i++) {
+    const a = a0 + ((a1 - a0) * i) / steps;
+    pts.push([cx + Math.cos(a) * s, cy + Math.sin(a) * s]);
+  }
+  fillPoly(pts, TOMATO);
+  const inner: Array<[number, number]> = [[cx, cy]];
+  for (let i = 0; i <= steps; i++) {
+    const a = a0 + ((a1 - a0) * i) / steps;
+    inner.push([cx + Math.cos(a) * s * 0.62, cy + Math.sin(a) * s * 0.62]);
+  }
+  fillPoly(inner, TOMATO_LIGHT);
+  fillCircle(cx + Math.cos((a0 + a1) / 2) * s * 0.3, cy + Math.sin((a0 + a1) / 2) * s * 0.3, 4, () =>
+    rgb(250, 220, 200, 255),
+  );
 }
-tomatoWedge(742, 716, -0.5, 52);
-tomatoWedge(786, 668, 0.35, 46);
+tomatoWedge(748, 700, -1.9, -0.5, 58);
+tomatoWedge(792, 648, -1.2, 0.2, 50);
 
 // ---- Toast triangles at the plate's left edge.
 function toastTri(cx: number, cy: number, ang: number, s: number): void {
@@ -504,8 +517,8 @@ function toastTri(cx: number, cy: number, ang: number, s: number): void {
   fillCircle(cx - s * 0.3, cy + s * 0.2, 6, () => rgb(190, 130, 50, 160));
   fillCircle(cx + s * 0.25, cy - s * 0.1, 5, () => rgb(190, 130, 50, 160));
 }
-toastTri(268, 640, 0.5, 74);
-toastTri(300, 742, -0.35, 66);
+toastTri(272, 796, 0.4, 58);
+toastTri(352, 828, -0.3, 50);
 
 // ---- Steam: soft wavy columns rising off the hot dish.
 function steam(cx: number, y0: number, len: number, phase: number): void {
@@ -607,7 +620,7 @@ function drawText(text: string, cx: number, y: number, scale: number, col: RGBA)
     x += adv;
   }
 }
-drawText("ONE EGG · ONE LEGENDARY BREAKFAST", W / 2, 962, 3, CAPTION);
+drawText("ONE EGG · ONE LEGENDARY BREAKFAST", W / 2, 946, 4, rgb(70, 45, 22, 235));
 
 // ---------------------------------------------------------------- PNG encode
 const CRC_TABLE: Uint32Array = (() => {
