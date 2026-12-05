@@ -446,10 +446,12 @@ const chives: Array<[number, number, number, number]> = [
   [700, 560, 24, -0.6], [540, 560, 22, 1.9], [660, 640, 24, 0.2],
   [400, 740, 22, -0.5], [580, 740, 24, 1.0],
 ];
-for (const [x, y, len, ang] of chives) {
+for (let ci = 0; ci < chives.length; ci++) {
+  const [x, y, len, ang] = chives[ci];
   const dx = Math.cos(ang) * len / 2;
   const dy = Math.sin(ang) * len / 2;
-  capsule(x - dx, y - dy, x + dx, y + dy, 6, Math.random() < 0.5 ? CHIVE : CHIVE_LIGHT);
+  // Deterministic alternation (never Math.random: output must be byte-identical).
+  capsule(x - dx, y - dy, x + dx, y + dy, 6, ci % 2 === 0 ? CHIVE : CHIVE_LIGHT);
 }
 
 // ---- Chilli flakes: tiny red shards.
